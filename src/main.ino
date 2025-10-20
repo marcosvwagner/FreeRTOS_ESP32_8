@@ -16,24 +16,26 @@ void setup()
     Serial.println("Erro ao criar a fila");
   } 
   
-  xTaskCreate
+  xTaskCreatePinnedToCore
   (
-    TarefaEnviaMsg,   /* Tarefa ou Função  */
-    "TarefaEnviaMsg",       /* Nome da Tarefa ou Função  */
+    TarefaProdutora,   /* Tarefa ou Função  */
+    "TarefaProdutora",       /* Nome da Tarefa ou Função  */
     10000,            /* Tamanho da Pilha  */
     NULL,             /* Parâmetro de Entrada  */
     1,                /* Prioridade da Tarefa  */
-    NULL              /* Identificador da Tarefa  */
+    NULL,              /* Identificador da Tarefa  */
+    1
   );            
  
-  xTaskCreate
+  xTaskCreatePinnedToCore
   (
-    TarefaRecebeMsg, /* Tarefa ou Função  */
-    "TarefaRecebeMsg",     /* Nome da Tarefa ou Função  */
+    TarefaConsumidora, /* Tarefa ou Função  */
+    "TarefaConsumidora",     /* Nome da Tarefa ou Função  */
     10000,            /* Tamanho da Pilha  */
     NULL,             /* Parâmetro de Entrada  */
     1,                /* Prioridade da Tarefa  */
-    NULL              /* Identificador da Tarefa  */
+    NULL,              /* Identificador da Tarefa  */
+    0
   );           
  
 }
@@ -43,25 +45,25 @@ void loop()
   delay(5000);
 }
 
-void TarefaEnviaMsg( void * parameter )
+void TarefaProdutora( void * parameter )
 { 
-  /* Insere na fila os valores de i(0 até (tamanhodafila - 1)) */
+  Serial.print("Rodando no Core: ");
+  Serial.println(xPortGetCoreID());
+
   for( int i = 0; i<tamanhodafila; i++ )
   {
     xQueueSendToBack(fila, &i, 100000);
-    //xQueueSendToFront(fila, &i, portMAX_DELAY);
     delay(1000);
   } 
-    
-  /* Exclui a tarefa atual */
   vTaskDelete( NULL ); 
 }
  
-void TarefaRecebeMsg( void * parameter)
+void TarefaConsumidora( void * parameter)
 {
   int elemento; 
+  Serial.print("Rodando no Core: ");
+  Serial.println(xPortGetCoreID());
   
-  /* Insere os elementos da fila a variavel elemento, e imprime na tela. (FIFO) */
   for( int i = 0; i < tamanhodafila; i++ )
   { 
     xQueueReceive(fila, &elemento, portMAX_DELAY);
@@ -69,7 +71,5 @@ void TarefaRecebeMsg( void * parameter)
     Serial.print("|");
     delay(1000);
   }
-   
-  /* Exclui a tarefa atual */ 
   vTaskDelete( NULL ); 
 }
